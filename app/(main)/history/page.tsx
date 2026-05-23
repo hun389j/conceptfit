@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 
@@ -31,6 +31,7 @@ const TYPE_LABEL: Record<string, string> = {
 
 export default function HistoryPage() {
   const router = useRouter();
+  const [mounted, setMounted] = useState(false);
   const [email, setEmail] = useState("");
   const [items, setItems] = useState<HistoryItem[]>([]);
   const [loading, setLoading] = useState(false);
@@ -46,6 +47,29 @@ export default function HistoryPage() {
     setLoading(false);
     setSearched(true);
   }, [email]);
+
+  useEffect(() => {
+    setMounted(true);
+    if (typeof window !== "undefined") {
+      const saved = localStorage.getItem("conceptfit_email");
+      if (saved) setEmail(saved);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (email) fetchHistory();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [email]);
+
+  const handleLogout = () => {
+    if (typeof window !== "undefined") {
+      localStorage.removeItem("conceptfit_email");
+    }
+    setEmail("");
+    setItems([]);
+    setSearched(false);
+    router.push("/fitting");
+  };
 
   const handleDownload = async (url: string) => {
     const filename = `conceptfit_${Date.now()}.png`;
@@ -138,9 +162,34 @@ export default function HistoryPage() {
             ConceptFit
           </span>
         </div>
-        <span style={{ fontSize: "14px", fontWeight: 500, color: "#6b7280", letterSpacing: "-0.01em" }}>
-          히스토리
-        </span>
+        <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+          {mounted && email && (
+            <span style={{ fontSize: "13px", color: "#6b7280", letterSpacing: "-0.01em" }}>
+              {email}
+            </span>
+          )}
+          <button
+            onClick={handleLogout}
+            style={{
+              padding: "7px 14px", borderRadius: "9px",
+              background: "rgba(255,255,255,0.05)",
+              border: "1px solid rgba(255,255,255,0.1)",
+              color: "#6b7280", fontSize: "13px",
+              cursor: "pointer", fontFamily: "inherit",
+              transition: "all 0.2s", letterSpacing: "-0.01em",
+            }}
+            onMouseEnter={(e) => {
+              (e.currentTarget as HTMLElement).style.color = "#e2e8f0";
+              (e.currentTarget as HTMLElement).style.background = "rgba(255,255,255,0.09)";
+            }}
+            onMouseLeave={(e) => {
+              (e.currentTarget as HTMLElement).style.color = "#6b7280";
+              (e.currentTarget as HTMLElement).style.background = "rgba(255,255,255,0.05)";
+            }}
+          >
+            로그아웃
+          </button>
+        </div>
       </header>
 
       <main
@@ -167,77 +216,29 @@ export default function HistoryPage() {
           >
             히스토리
           </h1>
-          <p style={{ fontSize: "15px", color: "#6b7280", letterSpacing: "-0.01em" }}>
-            이메일로 생성 기록을 조회하세요
-          </p>
-        </div>
-
-        {/* 이메일 검색 */}
-        <div
-          style={{
-            display: "flex",
-            gap: "12px",
-            alignItems: "stretch",
-            maxWidth: "480px",
-          }}
-        >
-          <input
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && fetchHistory()}
-            placeholder="your@email.com"
-            style={{
-              flex: 1,
-              height: "48px",
-              padding: "0 18px",
-              borderRadius: "12px",
-              background: "rgba(255,255,255,0.04)",
-              border: "1px solid rgba(255,255,255,0.1)",
-              color: "#ffffff",
-              fontSize: "15px",
-              fontFamily: "inherit",
-              letterSpacing: "-0.01em",
-              outline: "none",
-              transition: "border-color 0.2s, box-shadow 0.2s",
-            }}
-            onFocus={(e) => {
-              e.currentTarget.style.borderColor = "rgba(139,92,246,0.5)";
-              e.currentTarget.style.boxShadow = "0 0 0 3px rgba(139,92,246,0.12)";
-            }}
-            onBlur={(e) => {
-              e.currentTarget.style.borderColor = "rgba(255,255,255,0.1)";
-              e.currentTarget.style.boxShadow = "none";
-            }}
-          />
-          <button
-            onClick={fetchHistory}
-            disabled={!email.trim() || loading}
-            style={{
-              height: "48px",
-              padding: "0 24px",
-              borderRadius: "12px",
-              background:
-                email.trim() && !loading
-                  ? "linear-gradient(135deg, #8b5cf6, #ec4899)"
-                  : "rgba(255,255,255,0.06)",
-              border: "none",
-              color: email.trim() && !loading ? "#ffffff" : "#4b5563",
-              fontSize: "14px",
-              fontWeight: 600,
-              fontFamily: "inherit",
-              letterSpacing: "-0.01em",
-              cursor: email.trim() && !loading ? "pointer" : "not-allowed",
-              transition: "all 0.2s ease",
-              whiteSpace: "nowrap",
-              boxShadow:
-                email.trim() && !loading
-                  ? "0 4px 20px rgba(139,92,246,0.3)"
-                  : "none",
-            }}
-          >
-            {loading ? "조회 중..." : "조회"}
-          </button>
+          {mounted && !email && (
+            <div style={{
+              display: "flex", flexDirection: "column", alignItems: "center",
+              gap: "16px", padding: "60px 0",
+            }}>
+              <p style={{ fontSize: "15px", color: "#6b7280", letterSpacing: "-0.01em" }}>
+                로그인이 필요합니다
+              </p>
+              <button
+                onClick={() => router.push("/fitting")}
+                style={{
+                  padding: "10px 24px", borderRadius: "12px",
+                  background: "linear-gradient(135deg, #8b5cf6, #ec4899)",
+                  border: "none", color: "#ffffff",
+                  fontSize: "14px", fontWeight: 600, fontFamily: "inherit",
+                  cursor: "pointer", letterSpacing: "-0.01em",
+                  boxShadow: "0 4px 20px rgba(139,92,246,0.3)",
+                }}
+              >
+                피팅 페이지로 이동
+              </button>
+            </div>
+          )}
         </div>
 
         {/* 로딩 스켈레톤 */}

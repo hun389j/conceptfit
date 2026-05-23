@@ -2,8 +2,15 @@
 
 import { useEffect, useState } from "react";
 
-export default function CreditBadge({ email }: { email: string }) {
+export default function CreditBadge() {
+  const [email, setEmail] = useState<string | null>(null);
   const [credits, setCredits] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const saved = localStorage.getItem("conceptfit_email");
+    setEmail(saved);
+  }, []);
 
   useEffect(() => {
     if (!email) return;
@@ -11,6 +18,8 @@ export default function CreditBadge({ email }: { email: string }) {
       .then((r) => r.json())
       .then((data) => setCredits(data.amount ?? 0));
   }, [email]);
+
+  if (!email) return null;
 
   return (
     <div

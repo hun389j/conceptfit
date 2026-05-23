@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import CreditBadge from "@/components/CreditBadge";
 import MemberSelector from "@/components/MemberSelector";
@@ -197,7 +197,9 @@ function ResultCard({ item, index }: { item: ResultItem; index: number }) {
 export default function FittingPage() {
   const router = useRouter();
 
+  const [mounted, setMounted]               = useState(false);
   const [email, setEmail]                   = useState("");
+  const [emailDraft, setEmailDraft]         = useState("");
   const [selectedMember, setSelectedMember] = useState<Member | null>(null);
   const [activeTab, setActiveTab]           = useState<Tab>("fitting");
   const [results, setResults]               = useState<ResultItem[]>([]);
@@ -220,6 +222,31 @@ export default function FittingPage() {
   const [poseRefPreview, setPoseRefPreview]       = useState<string | null>(null);
   const [poseRefUploading, setPoseRefUploading]   = useState(false);
   const poseRefInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    setMounted(true);
+    if (typeof window !== "undefined") {
+      const saved = localStorage.getItem("conceptfit_email");
+      if (saved) setEmail(saved);
+    }
+  }, []);
+
+  const handleLogin = () => {
+    const trimmed = emailDraft.trim();
+    if (!trimmed) return;
+    if (typeof window !== "undefined") {
+      localStorage.setItem("conceptfit_email", trimmed);
+    }
+    setEmail(trimmed);
+    setEmailDraft("");
+  };
+
+  const handleLogout = () => {
+    if (typeof window !== "undefined") {
+      localStorage.removeItem("conceptfit_email");
+    }
+    setEmail("");
+  };
 
   const handleOutfitToggle = (outfit: Outfit) => {
     setSelectedOutfits((prev) =>
@@ -388,7 +415,7 @@ export default function FittingPage() {
         </div>
 
         <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-          {email && <CreditBadge email={email} />}
+          <CreditBadge />
           <button
             onClick={() => router.push("/history")}
             style={{
@@ -428,37 +455,106 @@ export default function FittingPage() {
         }}
       >
 
-        {/* 이메일 */}
-        <section>
-          <label style={{
-            display: "block", fontSize: "13px", fontWeight: 500,
-            letterSpacing: "0.08em", textTransform: "uppercase",
-            color: "#6b7280", marginBottom: "12px",
-          }}>이메일</label>
-          <input
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="your@email.com"
-            style={{
-              width: "100%", maxWidth: "360px", height: "48px",
-              padding: "0 18px", borderRadius: "12px",
-              background: "rgba(255,255,255,0.04)",
-              border: "1px solid rgba(255,255,255,0.1)",
-              color: "#ffffff", fontSize: "15px", fontFamily: "inherit",
-              letterSpacing: "-0.01em", outline: "none",
-              transition: "border-color 0.2s, box-shadow 0.2s",
-            }}
-            onFocus={(e) => {
-              e.currentTarget.style.borderColor = "rgba(139,92,246,0.5)";
-              e.currentTarget.style.boxShadow   = "0 0 0 3px rgba(139,92,246,0.12)";
-            }}
-            onBlur={(e) => {
-              e.currentTarget.style.borderColor = "rgba(255,255,255,0.1)";
-              e.currentTarget.style.boxShadow   = "none";
-            }}
-          />
-        </section>
+        {/* 이메일 / 로그인 */}
+        {mounted && (
+          <section>
+            {email ? (
+              <div style={{
+                display: "flex", alignItems: "center", gap: "14px",
+                padding: "14px 18px", borderRadius: "14px",
+                background: "rgba(139,92,246,0.08)",
+                border: "1px solid rgba(139,92,246,0.2)",
+              }}>
+                <div style={{ flex: 1 }}>
+                  <p style={{
+                    fontSize: "11px", color: "#6b7280",
+                    letterSpacing: "0.06em", textTransform: "uppercase", marginBottom: "2px",
+                  }}>로그인됨</p>
+                  <p style={{
+                    fontSize: "14px", color: "#a78bfa",
+                    fontWeight: 500, letterSpacing: "-0.01em",
+                  }}>{email}</p>
+                </div>
+                <button
+                  onClick={handleLogout}
+                  style={{
+                    padding: "7px 14px", borderRadius: "9px",
+                    background: "rgba(255,255,255,0.05)",
+                    border: "1px solid rgba(255,255,255,0.1)",
+                    color: "#6b7280", fontSize: "13px",
+                    cursor: "pointer", fontFamily: "inherit",
+                    transition: "all 0.2s", letterSpacing: "-0.01em",
+                  }}
+                  onMouseEnter={(e) => {
+                    (e.currentTarget as HTMLElement).style.color = "#e2e8f0";
+                    (e.currentTarget as HTMLElement).style.background = "rgba(255,255,255,0.09)";
+                  }}
+                  onMouseLeave={(e) => {
+                    (e.currentTarget as HTMLElement).style.color = "#6b7280";
+                    (e.currentTarget as HTMLElement).style.background = "rgba(255,255,255,0.05)";
+                  }}
+                >
+                  로그아웃
+                </button>
+              </div>
+            ) : (
+              <>
+                <label style={{
+                  display: "block", fontSize: "13px", fontWeight: 500,
+                  letterSpacing: "0.08em", textTransform: "uppercase",
+                  color: "#6b7280", marginBottom: "12px",
+                }}>이메일</label>
+                <div style={{ display: "flex", gap: "10px", alignItems: "center", maxWidth: "400px" }}>
+                  <input
+                    type="email"
+                    value={emailDraft}
+                    onChange={(e) => setEmailDraft(e.target.value)}
+                    onKeyDown={(e) => e.key === "Enter" && handleLogin()}
+                    placeholder="your@email.com"
+                    style={{
+                      flex: 1, height: "48px",
+                      padding: "0 18px", borderRadius: "12px",
+                      background: "rgba(255,255,255,0.04)",
+                      border: "1px solid rgba(255,255,255,0.1)",
+                      color: "#ffffff", fontSize: "15px", fontFamily: "inherit",
+                      letterSpacing: "-0.01em", outline: "none",
+                      transition: "border-color 0.2s, box-shadow 0.2s",
+                    }}
+                    onFocus={(e) => {
+                      e.currentTarget.style.borderColor = "rgba(139,92,246,0.5)";
+                      e.currentTarget.style.boxShadow   = "0 0 0 3px rgba(139,92,246,0.12)";
+                    }}
+                    onBlur={(e) => {
+                      e.currentTarget.style.borderColor = "rgba(255,255,255,0.1)";
+                      e.currentTarget.style.boxShadow   = "none";
+                    }}
+                  />
+                  <button
+                    onClick={handleLogin}
+                    disabled={!emailDraft.trim()}
+                    style={{
+                      height: "48px", padding: "0 22px", borderRadius: "12px",
+                      background: emailDraft.trim()
+                        ? "linear-gradient(135deg, #8b5cf6, #ec4899)"
+                        : "rgba(255,255,255,0.06)",
+                      border: "none",
+                      color: emailDraft.trim() ? "#ffffff" : "#4b5563",
+                      fontSize: "14px", fontWeight: 600, fontFamily: "inherit",
+                      letterSpacing: "-0.01em",
+                      cursor: emailDraft.trim() ? "pointer" : "not-allowed",
+                      transition: "all 0.2s ease", whiteSpace: "nowrap",
+                      boxShadow: emailDraft.trim()
+                        ? "0 4px 20px rgba(139,92,246,0.3)"
+                        : "none",
+                    }}
+                  >
+                    로그인
+                  </button>
+                </div>
+              </>
+            )}
+          </section>
+        )}
 
         {/* 멤버 선택 */}
         <section style={{
