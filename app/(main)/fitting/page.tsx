@@ -79,11 +79,22 @@ function formatTime(date: Date): string {
   return date.toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" });
 }
 
-function downloadImage(url: string, type: Tab, index: number) {
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = `conceptfit_${type}_${Date.now()}_${index + 1}.png`;
-  a.click();
+async function downloadImage(url: string, type: Tab, index: number) {
+  const filename = `conceptfit_${type}_${Date.now()}_${index + 1}.png`;
+  try {
+    const response = await fetch(url);
+    const blob = await response.blob();
+    const blobUrl = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = blobUrl;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(blobUrl);
+  } catch {
+    window.open(url, "_blank");
+  }
 }
 
 function ResultCard({ item, index }: { item: ResultItem; index: number }) {
