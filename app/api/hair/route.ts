@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getCredits, deductCredits } from "@/lib/credits";
+import { getBalance, deductBalance } from "@/lib/credits";
 import { createAdminClient } from "@/lib/supabase-admin";
 
 const SEGMIND_WORKFLOW = "https://api.segmind.com/workflows/66721b60458d41fc488fa95d-v5";
@@ -40,9 +40,9 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "필수 파라미터가 누락되었습니다." }, { status: 400 });
   }
 
-  const credits = await getCredits(email);
-  if (credits < 1) {
-    return NextResponse.json({ error: "크레딧이 부족합니다." }, { status: 402 });
+  const balance = await getBalance(email);
+  if (balance < 380) {
+    return NextResponse.json({ error: "잔액이 부족합니다." }, { status: 402 });
   }
 
   const runRes = await fetch(SEGMIND_WORKFLOW, {
@@ -90,7 +90,7 @@ export async function POST(req: NextRequest) {
     console.error("[history insert error]", historyError.message, historyError.details);
   }
 
-  await deductCredits(email, 1);
+  await deductBalance(email, 380);
 
   return NextResponse.json({ resultUrl });
 }
